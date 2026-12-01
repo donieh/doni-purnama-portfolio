@@ -41,10 +41,13 @@ button{font-family:inherit}
 .rail-name{font-family:var(--display);font-size:12px;letter-spacing:2.5px;margin:26px 0 2px}
 .rail-role{font-size:11.5px;color:rgba(242,239,230,.55);margin:0}
 .rail-nav{display:flex;flex-direction:column;gap:2px}
-.rail-nav a{display:flex;align-items:baseline;gap:14px;padding:10px 0;border-bottom:1px solid rgba(242,239,230,.13);
-  font-size:14px;transition:color .2s,padding .2s}
+.rail-nav a{position:relative;display:flex;align-items:baseline;gap:14px;padding:10px 0;border-bottom:1px solid rgba(242,239,230,.13);
+  font-size:14px;transition:color .25s,padding .25s}
 .rail-nav a b{font-family:var(--display);font-size:10px;color:var(--lime);letter-spacing:1px}
-.rail-nav a:hover{color:var(--lime);padding-left:8px}
+.rail-nav a:hover,.rail-nav a.active{color:var(--lime);padding-left:8px}
+.rail-nav a::before{content:"";position:absolute;left:-28px;top:50%;width:0;height:2px;background:var(--lime);
+  transform:translateY(-50%);transition:width .3s cubic-bezier(.2,.7,.2,1)}
+.rail-nav a.active::before{width:16px}
 .rail-bottom{display:flex;flex-direction:column;gap:16px}
 .available{display:flex;align-items:center;gap:9px;font-size:11px;text-transform:uppercase;letter-spacing:1.2px;margin:0;color:rgba(242,239,230,.7)}
 .available span:first-child{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 4px rgba(204,255,0,.15)}
@@ -94,8 +97,11 @@ html[lang="id"] .lang-id{color:var(--lime);font-weight:800}
 
 /* Marquee */
 .marquee{background:var(--ink);color:var(--lime);overflow:hidden;padding:13px 0;border-top:1px solid var(--ink)}
-.marquee-track{display:flex;gap:0;white-space:nowrap;width:max-content}
+.marquee-track{display:flex;gap:0;white-space:nowrap;width:max-content;animation:scroll 90s linear infinite}
 .marquee-track span{font-family:var(--display);font-size:18px;letter-spacing:4px;padding-right:30px}
+@keyframes scroll{to{transform:translateX(-50%)}}
+.marquee:hover .marquee-track{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.marquee-track{animation:none}}
 
 /* About */
 .about-grid{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:clamp(32px,5vw,64px);align-items:start}
@@ -182,6 +188,7 @@ html[lang="id"] .lang-id{color:var(--lime);font-weight:800}
   .rail-name,.rail-role{margin:0}
   .rail-nav{flex-direction:row;gap:16px;flex-wrap:wrap}
   .rail-nav a{border:0;padding:4px 0}
+  .rail-nav a::before{display:none}
   .rail-bottom{flex-direction:row;align-items:center}
   .main{margin-left:0}
   .process{grid-template-columns:repeat(2,1fr)}
@@ -230,6 +237,26 @@ html[lang="id"] .lang-id{color:var(--lime);font-weight:800}
 .js .reveal{opacity:0;transform:translateY(24px);
   transition:opacity .7s cubic-bezier(.2,.7,.2,1) var(--d,0s),transform .7s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
 .js .reveal.in{opacity:1;transform:none}
+/* headline wipes in from a hard edge — the clip is applied by the animation,
+   not by the resting state, so IntersectionObserver can still see the element */
+.js .wipe{opacity:0;transform:translateY(12px)}
+.js .wipe.in{opacity:1;transform:none;animation:wipeIn .85s cubic-bezier(.2,.7,.2,1) var(--d,0s) both}
+@keyframes wipeIn{from{clip-path:inset(0 0 100% 0);opacity:0;transform:translateY(12px)}
+  to{clip-path:inset(0 0 0 0);opacity:1;transform:none}}
+/* a rule draws under each section label as the section lands */
+.js .sec-label::after{content:"";display:block;height:1px;width:0;margin-top:14px;background:var(--lime);
+  transition:width .9s cubic-bezier(.2,.7,.2,1) calc(var(--d,0s) + .1s)}
+.js .sec-label.in::after{width:100%}
+/* work frames uncover from the left, then settle */
+.js .post .post-img{clip-path:inset(0 100% 0 0);transition:clip-path .85s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+.js .post.in .post-img{clip-path:inset(0 0 0 0)}
+.js .post .post-img img,.js .post .post-img .post-video{transform:scale(1.07);
+  transition:transform 1.1s cubic-bezier(.2,.7,.2,1)}
+.js .post.in .post-img img,.js .post.in .post-img .post-video{transform:scale(1)}
+.js .post.in:hover .post-img img,.js .post.in:hover .post-img .post-video{transform:scale(1.04)}
+/* scroll-linked drift (set as --parallax by script.js) */
+.js .portrait-frame{transform:translate3d(0,var(--parallax,0px),0) rotate(1.5deg)}
+.js .sec-num{transform:translate3d(0,var(--parallax,0px),0)}
 
 /* card feedback */
 .kind{transition:transform .3s ease}

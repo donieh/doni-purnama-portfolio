@@ -309,14 +309,20 @@ const I18N = {
 })();
 
 /* ==========================================================================
-   Motion: staggered reveal on scroll + a thin scroll-progress bar.
-   The .reveal class comes from the markup; if JS fails to initialise, a
-   fallback timer shows everything so content is never left hidden.
+   Motion: section-by-section reveals, headline/card wipes, scroll-linked
+   drift, an active nav marker and the progress bar. One rAF pass handles
+   everything that tracks scroll, so lower sections still animate when you
+   actually reach them. Reduced-motion users get the static layout.
    ========================================================================== */
 (function () {
-  var items = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
-  if (!items.length) return;
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Headlines get a print-style wipe instead of the default fade.
+  Array.prototype.forEach.call(document.querySelectorAll('.hero h1, .section h2'), function (el) {
+    el.classList.add('wipe');
+  });
+
+  var items = Array.prototype.slice.call(document.querySelectorAll('.reveal, .wipe'));
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
@@ -325,34 +331,62 @@ const I18N = {
           io.unobserve(e.target);
         }
       });
-    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+    }, { rootMargin: '0px 0px -5% 0px', threshold: 0.08 });
     items.forEach(function (el) { io.observe(el); });
   } else {
     items.forEach(function (el) { el.classList.add('in'); });
   }
 
-  // Safety net: if anything never intersects (or JS errors later), show it.
-  window.setTimeout(function () {
-    items.forEach(function (el) { el.classList.add('in'); });
-  }, 3000);
-
   var bar = document.querySelector('.progress');
-  if (!bar) return;
+  var portrait = document.querySelector('.portrait-frame');
+  var numbers = Array.prototype.map.call(document.querySelectorAll('.sec-num'), function (el) {
+    return { el: el, speed: 0.035 };
+  });
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.rail-nav a'));
+  var sections = navLinks.map(function (a) { return document.querySelector(a.getAttribute('href')); });
   var ticking = false;
+
+  function clamp(value, limit) {
+    return Math.max(-limit, Math.min(limit, value)).toFixed(1) + 'px';
+  }
 
   function update() {
     var max = document.documentElement.scrollHeight - window.innerHeight;
-    var p = max > 0 ? window.scrollY / max : 0;
-    bar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, p)) + ')';
+    if (bar) {
+      bar.style.transform = 'scaleX(' + (max > 0 ? Math.max(0, Math.min(1, window.scrollY / max)) : 0) + ')';
+    }
+
+    var active = -1;
+    var shortest = Infinity;
+    sections.forEach(function (section, i) {
+      if (!section) return;
+      var distance = Math.abs(section.getBoundingClientRect().top - window.innerHeight * 0.28);
+      if (distance < shortest) { shortest = distance; active = i; }
+    });
+    if (window.scrollY < window.innerHeight * 0.5) active = -1;
+    navLinks.forEach(function (link, i) { link.classList.toggle('active', i === active); });
+
+    if (!reduceMotion) {
+      if (portrait) {
+        var r = portrait.getBoundingClientRect();
+        portrait.style.setProperty('--parallax', clamp((r.top + r.height / 2 - window.innerHeight / 2) * -0.055, 56));
+      }
+      numbers.forEach(function (item) {
+        var box = item.el.getBoundingClientRect();
+        item.el.style.setProperty('--parallax', clamp((box.top + box.height / 2 - window.innerHeight / 2) * -item.speed, 40));
+      });
+    }
     ticking = false;
   }
 
-  window.addEventListener('scroll', function () {
+  function requestUpdate() {
     if (!ticking) {
       ticking = true;
       window.requestAnimationFrame(update);
     }
-  }, { passive: true });
-  window.addEventListener('resize', update, { passive: true });
+  }
+
+  window.addEventListener('scroll', requestUpdate, { passive: true });
+  window.addEventListener('resize', requestUpdate, { passive: true });
   update();
 })();
